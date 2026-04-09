@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Puro Estilo — Três Passos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cream: #F5F0E8;
+      --warm-white: #FAF8F4;
+      --charcoal: #1C1C1A;
+      --taupe: #9A8E80;
+      --gold: #B8965A;
+      --soft-gold: #D4B483;
+      --border: #E0D8CC;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--warm-white);
+      color: var(--charcoal);
+      overflow-x: hidden;
+    }
+
+    /* ── NOISE TEXTURE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.4;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.5rem 4rem;
+      background: rgba(250, 248, 244, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      transition: padding 0.3s;
+    }
+
+    .nav-logo {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.5rem;
+      font-weight: 300;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--charcoal);
+      text-decoration: none;
+    }
+
+    .nav-logo span {
+      color: var(--gold);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 2.5rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--taupe);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover { color: var(--charcoal); }
+
+    .nav-cta {
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold);
+      text-decoration: none;
+      border-bottom: 1px solid var(--gold);
+      padding-bottom: 1px;
+      transition: opacity 0.2s;
+    }
+
+    .nav-cta:hover { opacity: 0.7; }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      padding: 8rem 4rem 4rem;
+      gap: 4rem;
+    }
+
+    .hero-text { animation: fadeUp 0.9s ease both; }
+
+    .hero-eyebrow {
+      font-size: 0.72rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .hero-eyebrow::before {
+      content: '';
+      display: inline-block;
+      width: 40px;
+      height: 1px;
+      background: var(--gold);
+    }
+
+    .hero-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(3.5rem, 6vw, 5.5rem);
+      font-weight: 300;
+      line-height: 1.05;
+      letter-spacing: -0.01em;
+      margin-bottom: 1.5rem;
+      color: var(--charcoal);
+    }
+
+    .hero-title em {
+      font-style: italic;
+      color: var(--gold);
+    }
+
+    .hero-sub {
+      font-size: 0.95rem;
+      line-height: 1.8;
+      color: var(--taupe);
+      max-width: 380px;
+      margin-bottom: 3rem;
+      font-weight: 300;
+    }
+
+    .btn-group { display: flex; gap: 1.2rem; align-items: center; }
+
+    .btn-primary {
+      display: inline-block;
+      padding: 1rem 2.4rem;
+      background: var(--charcoal);
+      color: var(--cream);
+      font-size: 0.78rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      text-decoration: none;
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    .btn-primary:hover { background: var(--gold); transform: translateY(-1px); }
+
+    .btn-ghost {
+      display: inline-block;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--taupe);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .btn-ghost:hover { color: var(--charcoal); }
+
+    /* ── HERO VISUAL ── */
+    .hero-visual {
+      position: relative;
+      height: 70vh;
+      animation: fadeIn 1.2s ease both 0.2s;
+    }
+
+    .hero-card {
+      position: absolute;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .card-main {
+      width: 75%;
+      height: 90%;
+      top: 0; right: 0;
+      background: var(--cream);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+    }
+
+    .card-accent {
+      width: 45%;
+      height: 50%;
+      bottom: 0; left: 0;
+      background: var(--charcoal);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .card-accent span {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2rem;
+      font-weight: 300;
+      color: var(--soft-gold);
+    }
+
+    .card-accent small {
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--taupe);
+    }
+
+    /* Garment SVG illustration */
+    .garment-svg { opacity: 0.35; }
+
+    /* ── MARQUEE ── */
+    .marquee-wrap {
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      padding: 1rem 0;
+      background: var(--cream);
+    }
+
+    .marquee-track {
+      display: flex;
+      white-space: nowrap;
+      animation: marquee 22s linear infinite;
+    }
+
+    .marquee-item {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.1rem;
+      font-weight: 300;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--taupe);
+      padding: 0 3rem;
+    }
+
+    .marquee-dot {
+      color: var(--gold);
+      padding: 0 0.5rem;
+    }
+
+    /* ── ABOUT ── */
+    .about {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      padding: 6rem 0;
+    }
+
+    .about-image {
+      background: var(--cream);
+      min-height: 500px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-right: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .about-image::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+
+    .about-content {
+      padding: 4rem 5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1.5rem;
+    }
+
+    .section-label {
+      font-size: 0.7rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .about-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2.8rem;
+      font-weight: 300;
+      line-height: 1.15;
+      color: var(--charcoal);
+    }
+
+    .about-title em { font-style: italic; }
+
+    .about-body {
+      font-size: 0.9rem;
+      line-height: 1.9;
+      color: var(--taupe);
+      font-weight: 300;
+    }
+
+    .about-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.6rem 1.2rem;
+      border: 1px solid var(--border);
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--taupe);
+      width: fit-content;
+    }
+
+    .about-badge::before {
+      content: '♀';
+      color: var(--gold);
+      font-size: 1rem;
+    }
+
+    /* ── FEATURES ── */
+    .features {
+      background: var(--charcoal);
+      padding: 5rem 4rem;
+    }
+
+    .features-header {
+      text-align: center;
+      margin-bottom: 4rem;
+    }
+
+    .features-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2.4rem;
+      font-weight: 300;
+      color: var(--cream);
+      margin-top: 0.8rem;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+    }
+
+    .feature-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.07);
+      padding: 2.5rem;
+      transition: background 0.3s;
+    }
+
+    .feature-card:hover {
+      background: rgba(184, 150, 90, 0.08);
+    }
+
+    .feature-icon {
+      font-size: 1.8rem;
+      margin-bottom: 1.2rem;
+      display: block;
+    }
+
+    .feature-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.3rem;
+      font-weight: 300;
+      color: var(--soft-gold);
+      margin-bottom: 0.6rem;
+    }
+
+    .feature-desc {
+      font-size: 0.83rem;
+      line-height: 1.7;
+      color: rgba(255,255,255,0.4);
+      font-weight: 300;
+    }
+
+    /* ── REVIEWS ── */
+    .reviews {
+      padding: 6rem 4rem;
+      background: var(--cream);
+    }
+
+    .reviews-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 3.5rem;
+    }
+
+    .reviews-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2.4rem;
+      font-weight: 300;
+      line-height: 1.2;
+    }
+
+    .rating-display {
+      text-align: right;
+    }
+
+    .rating-num {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 4rem;
+      font-weight: 300;
+      color: var(--gold);
+      line-height: 1;
+    }
+
+    .rating-stars {
+      color: var(--gold);
+      font-size: 0.9rem;
+      letter-spacing: 0.1em;
+      margin-top: 0.2rem;
+    }
+
+    .rating-count {
+      font-size: 0.75rem;
+      color: var(--taupe);
+      letter-spacing: 0.08em;
+      margin-top: 0.2rem;
+    }
+
+    .reviews-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+    }
+
+    .review-card {
+      background: var(--warm-white);
+      padding: 2rem;
+      border: 1px solid var(--border);
+      position: relative;
+      transition: transform 0.3s;
+    }
+
+    .review-card:hover { transform: translateY(-3px); }
+
+    .review-quote {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 4rem;
+      color: var(--gold);
+      line-height: 0.5;
+      margin-bottom: 1rem;
+      opacity: 0.4;
+    }
+
+    .review-text {
+      font-size: 0.88rem;
+      line-height: 1.8;
+      color: var(--taupe);
+      font-weight: 300;
+      margin-bottom: 1.5rem;
+      font-style: italic;
+    }
+
+    .review-author {
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--charcoal);
+    }
+
+    .review-stars {
+      color: var(--gold);
+      font-size: 0.7rem;
+      margin-top: 0.3rem;
+    }
+
+    /* ── INFO ── */
+    .info {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-top: 1px solid var(--border);
+    }
+
+    .info-map {
+      background: var(--charcoal);
+      min-height: 380px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .map-placeholder {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      inset: 0;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      min-height: 380px;
+    }
+
+    .map-pin { display: none; }
+
+    .info-details {
+      padding: 4rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2rem;
+    }
+
+    .info-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2rem;
+      font-weight: 300;
+    }
+
+    .info-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .info-label {
+      font-size: 0.68rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .info-value {
+      font-size: 0.9rem;
+      color: var(--taupe);
+      font-weight: 300;
+    }
+
+    .info-value a {
+      color: var(--charcoal);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .info-value a:hover { color: var(--gold); }
+
+    .hours-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      padding: 0.35rem 0;
+      border-bottom: 1px solid var(--border);
+      color: var(--taupe);
+      font-weight: 300;
+    }
+
+    .hours-row.today { color: var(--charcoal); font-weight: 500; }
+    .hours-row.closed { opacity: 0.4; }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--charcoal);
+      padding: 3rem 4rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .footer-logo {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.4rem;
+      font-weight: 300;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--cream);
+    }
+
+    .footer-logo span { color: var(--gold); }
+
+    .footer-copy {
+      font-size: 0.72rem;
+      color: rgba(255,255,255,0.25);
+      letter-spacing: 0.05em;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 2rem;
+      list-style: none;
+    }
+
+    .footer-links a {
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.3);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .footer-links a:hover { color: var(--gold); }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to   { transform: translateX(-50%); }
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: none;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      nav { padding: 1.2rem 2rem; }
+      .nav-links { display: none; }
+      .hero { grid-template-columns: 1fr; padding: 7rem 2rem 3rem; }
+      .hero-visual { display: none; }
+      .about { grid-template-columns: 1fr; }
+      .about-image { min-height: 260px; }
+      .about-content { padding: 3rem 2rem; }
+      .features { padding: 4rem 2rem; }
+      .features-grid { grid-template-columns: 1fr; gap: 1rem; }
+      .reviews { padding: 4rem 2rem; }
+      .reviews-header { flex-direction: column; align-items: flex-start; gap: 1.5rem; }
+      .reviews-grid { grid-template-columns: 1fr; }
+      .info { grid-template-columns: 1fr; }
+      .info-map { min-height: 240px; }
+      .info-details { padding: 3rem 2rem; }
+      footer { flex-direction: column; gap: 1.5rem; text-align: center; }
+      .footer-links { flex-wrap: wrap; justify-content: center; }
+    }
+    /* ── CATEGORIES ── */
+
+.categories {
+  padding: 6rem 4rem;
+  background: var(--warm-white);
+}
+
+.categories-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 2.6rem;
+  font-weight: 300;
+  margin-bottom: 2.5rem;
+  color: var(--charcoal);
+}
+
+.categories-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.5rem;
+}
+
+.category-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.category-card img {
+  width: 100%;
+  height: 260px;
+  object-fit: cover;
+  transition: transform 0.4s;
+}
+
+.category-card span {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+
+  padding: 1rem;
+
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.3rem;
+  color: white;
+
+  background: linear-gradient(
+    to top,
+    rgba(0,0,0,0.7),
+    transparent
+  );
+}
+
+.category-card:hover img {
+  transform: scale(1.05);
+}
+
+.category-card {
+  text-decoration: none;
+  color: inherit;
+}
+
+.product {
+  border: 1px solid #ddd;
+  overflow: hidden;
+
+  transition: transform 0.25s ease;
+}
+
+.product:hover {
+  transform: translateY(-4px);
+}
+
+#map {
+  height: 400px;
+  width: 100%;
+  border: 1px solid #ddd;
+}
+  </style>
+
+  <!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <a href="#" class="nav-logo">Puro <span>Estilo</span></a>
+    <ul class="nav-links">
+  <li><a href="#categorias">Categorias</a></li>
+
+  <li><a href="#sobre">Sobre</a></li>
+  <li><a href="#avaliacoes">Avaliações</a></li>
+  <li><a href="#horarios">Horários</a></li>
+  <li><a href="#contato">Contato</a></li>
+    </ul>
+    <a href="tel:+5555996380219" class="nav-cta">(55) 99638-0219</a>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-text">
+      <p class="hero-eyebrow">Três Passos · RS</p>
+      <h1 class="hero-title">
+        Moda com<br>
+        <em>identidade</em><br>
+        própria
+      </h1>
+      <p class="hero-sub">
+        Uma loja pensada por empreendedoras para mulheres que sabem o que querem. Estilo, qualidade e atendimento próximo no coração de Três Passos.
+      </p>
+      <div class="btn-group">
+        <a href="tel:+5555996380219" class="btn-primary">Fale Conosco</a>
+        <a href="#horarios" class="btn-ghost">Ver horários →</a>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="hero-card card-main">
+        <svg width="180" height="220" viewBox="0 0 180 220" fill="none" xmlns="http://www.w3.org/2000/svg" class="garment-svg">
+          <!-- Dress silhouette -->
+          <path d="M60 20 Q90 10 120 20 L135 60 Q110 55 90 58 Q70 55 45 60 Z" fill="#1C1C1A"/>
+          <path d="M45 60 Q70 55 90 58 Q110 55 135 60 L145 200 Q90 210 35 200 Z" fill="#1C1C1A"/>
+          <circle cx="90" cy="15" r="8" fill="#B8965A" opacity="0.6"/>
+          <line x1="90" y1="58" x2="90" y2="200" stroke="#B8965A" strokeWidth="0.5" opacity="0.4"/>
+        </svg>
+      </div>
+      <div class="hero-card card-accent">
+        <span>5,0</span>
+        <small>★★★★★ Avaliação</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- CATEGORIAS -->
+<section class="categories" id="categorias">
+
+  <p class="section-label">Navegue pela loja</p>
+  <h2 class="categories-title">Categorias</h2>
+
+  <div class="categories-grid">
+
+    <a href="masculino.html" class="category-card">
+  <img src="img/masculino.jpg" alt="Masculino">
+  <span>Masculino</span>
+</a>
+
+<a href="feminino.html" class="category-card">
+  <img src="img/feminino.jpg" alt="Feminino">
+  <span>Feminino</span>
+</a>
+
+<a href="infantil.html" class="category-card">
+  <img src="img/infantil.jpg" alt="Infantil">
+  <span>Infantil</span>
+</a>
+
+<a href="calcados.html" class="category-card">
+  <img src="img/calcados.jpg" alt="Calçados">
+  <span>Calçados</span>
+</a>
+
+  </div>
+
+</section>
+
+  <!-- MARQUEE -->
+  <div class="marquee-wrap">
+    <div class="marquee-track">
+      <span class="marquee-item">Compras na Loja</span>
+      <span class="marquee-dot">◆</span>
+      <span class="marquee-item">Retirada na Loja</span>
+      <span class="marquee-dot">◆</span>
+      <span class="marquee-item">Entrega</span>
+      <span class="marquee-dot">◆</span>
+      <span class="marquee-item">Empresa de Empreendedoras</span>
+      <span class="marquee-dot">◆</span>
+      <span class="marquee-item">Avaliação 5 Estrelas</span>
+      <span class="marquee-dot">◆</span>
+      <span class="marquee-item">Compras na Loja</span>
+      <span class="marquee-dot">◆</span>
+      <span class="marquee-item">Retirada na Loja</span>
+      <span class="marquee-dot">◆</span>
+      <span class="marquee-item">Entrega</span>
+      <span class="marquee-dot">◆</span>
+      <span class="marquee-item">Empresa de Empreendedoras</span>
+      <span class="marquee-dot">◆</span>
+      <span class="marquee-item">Avaliação 5 Estrelas</span>
+      <span class="marquee-dot">◆</span>
+    </div>
+  </div>
+
+  <!-- ABOUT -->
+  <section class="about" id="sobre">
+    <div class="about-image">
+      <svg width="260" height="320" viewBox="0 0 260 320" fill="none" xmlns="http://www.w3.org/2000/svg" style="opacity:0.18">
+        <!-- Hanger + clothing -->
+        <path d="M130 30 L130 60" stroke="#1C1C1A" stroke-width="2"/>
+        <path d="M80 60 Q130 45 180 60" stroke="#1C1C1A" stroke-width="2" fill="none"/>
+        <rect x="40" y="55" width="180" height="5" rx="2" fill="#B8965A"/>
+        <path d="M60 60 Q40 100 30 160 L50 165 Q60 120 80 90" fill="#1C1C1A"/>
+        <path d="M200 60 Q220 100 230 160 L210 165 Q200 120 180 90" fill="#1C1C1A"/>
+        <path d="M80 90 Q130 85 180 90 L200 250 Q130 265 60 250 Z" fill="#9A8E80" opacity="0.5"/>
+        <!-- Details -->
+        <line x1="130" y1="90" x2="130" y2="250" stroke="#B8965A" stroke-width="0.8" stroke-dasharray="4 4" opacity="0.6"/>
+        <rect x="110" y="130" width="40" height="50" rx="1" stroke="#B8965A" stroke-width="0.8" fill="none" opacity="0.4"/>
+      </svg>
+    </div>
+    <div class="about-content reveal">
+      <p class="section-label">Nossa história</p>
+      <h2 class="about-title">Nascemos para <em>vestir</em> a mulher que brilha</h2>
+      <p class="about-body">
+        A Puro Estilo nasceu da paixão de empreendedoras por moda e pelo desejo de oferecer às mulheres de Três Passos peças com personalidade, qualidade e um atendimento que faz a diferença.
+      </p>
+      <p class="about-body">
+        Aqui você encontra um ambiente acolhedor onde cada detalhe foi pensado para tornar sua experiência de compra especial — seja na loja física ou com entrega na sua porta.
+      </p>
+      <div class="about-badge">Empresa liderada por empreendedoras</div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="features">
+    <div class="features-header">
+      <p class="section-label" style="color:var(--soft-gold)">Como funciona</p>
+      <h2 class="features-title">Compre do jeito que preferir</h2>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <span class="feature-icon"></span>
+        <h3 class="feature-name">Compras na Loja</h3>
+        <p class="feature-desc">Venha experimentar e descobrir as novidades pessoalmente. Nossa equipe está pronta para te ajudar a encontrar o look perfeito.</p>
+      </div>
+      <div class="feature-card">
+        <span class="feature-icon"></span>
+        <h3 class="feature-name">Retirada na Loja</h3>
+        <p class="feature-desc">Compre pelo WhatsApp ou redes sociais e retire sua peça sem espera, com toda a praticidade que você merece.</p>
+      </div>
+      <div class="feature-card">
+        <span class="feature-icon"></span>
+        <h3 class="feature-name">Entrega</h3>
+        <p class="feature-desc">Receba suas compras onde estiver. Levamos moda até você com cuidado e agilidade, seja em Três Passos ou região.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- REVIEWS -->
+  <section class="reviews" id="avaliacoes">
+    <div class="reviews-header reveal">
+      <div>
+        <p class="section-label">O que dizem sobre nós</p>
+        <h2 class="reviews-title">Avaliações<br>dos clientes</h2>
+      </div>
+      <div class="rating-display">
+        <div class="rating-num">5,0</div>
+        <div class="rating-stars">★ ★ ★ ★ ★</div>
+        <div class="rating-count">3 avaliações no Google</div>
+      </div>
+    </div>
+    <div class="reviews-grid">
+      <div class="review-card reveal">
+        <div class="review-quote">"</div>
+        <p class="review-text">Loja incrível! As peças são lindas e o atendimento é maravilhoso. Sempre encontro o que procuro aqui. Super recomendo para todas!</p>
+        <p class="review-author">Fernanda Schwarzer</p>
+        <div class="review-stars">★★★★★</div>
+      </div>
+      <div class="review-card reveal">
+        <div class="review-quote">"</div>
+        <p class="review-text">Ótima loja! Variedade de peças com muito estilo e qualidade. Atendimento atencioso e preços justos. Lugar especial para se sentir bem.</p>
+        <p class="review-author">Ana Maria dos Santos</p>
+        <div class="review-stars">★★★★★</div>
+      </div>
+      <div class="review-card reveal">
+        <div class="review-quote">"</div>
+        <p class="review-text">Adorei a Puro Estilo! Ambiente agradável, roupas com muito gosto e atendimento personalizado. Certamente voltarei muitas vezes!</p>
+        <p class="review-author">Eduarda Oliveira</p>
+        <div class="review-stars">★★★★★</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INFO -->
+  <section class="info" id="horarios">
+    <div class="info-map">
+      <div class="map-placeholder">
+        <span class="map-pin">📍</span>
+        <div id="map"></div>
+        <p style="font-size:0.8rem;letter-spacing:0.1em;text-transform:uppercase;">
+          Av. Júlio de Castilhos, 1160<br>Centro · Três Passos – RS
+        </p>
+      </div>
+    </div>
+    <div class="info-details" id="contato">
+      <h2 class="info-title reveal">Visite-nos</h2>
+
+      <div class="info-item reveal">
+        <span class="info-label">Endereço</span>
+        <span class="info-value">Av. Júlio de Castilhos, 1160 — Centro<br>Três Passos – RS · 98600-000</span>
+      </div>
+
+      <div class="info-item reveal">
+        <span class="info-label">Telefone / WhatsApp</span>
+        <span class="info-value"><a href="tel:+5555996380219">(55) 99638-0219</a></span>
+      </div>
+
+      <div class="info-item reveal">
+        <span class="info-label">Horário de Funcionamento</span>
+        <div>
+          <div class="hours-row today"><span>Segunda – Sexta</span><span>08:30 – 18:00</span></div>
+          <div class="hours-row today"><span>Sábado</span><span>08:30 – 12:00</span></div>
+          <div class="hours-row closed"><span>Domingo</span><span>Fechado</span></div>
+        </div>
+      </div>
+
+      <a href="https://wa.me/5555996380219" target="_blank" class="btn-primary" style="width:fit-content;margin-top:0.5rem">
+        Falar no WhatsApp
+      </a>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">Puro <span>Estilo</span></div>
+    <p class="footer-copy">© 2025 Puro Estilo · Três Passos – RS</p>
+    <ul class="footer-links">
+      <li><a href="#sobre">Sobre</a></li>
+      <li><a href="#avaliacoes">Avaliações</a></li>
+      <li><a href="tel:+5555996380219">Contato</a></li>
+    </ul>
+  </footer>
+
+  <script>
+    // Scroll reveal
+    const reveals = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry, i) => {
+        if (entry.isIntersecting) {
+          setTimeout(() => entry.target.classList.add('visible'), i * 80);
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15 });
+    reveals.forEach(el => observer.observe(el));
+
+    // Nav shrink on scroll
+    const nav = document.querySelector('nav');
+    window.addEventListener('scroll', () => {
+      nav.style.padding = window.scrollY > 50 ? '1rem 4rem' : '1.5rem 4rem';
+    });
+  </script>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const lojaLat = -27.4558;
+    const lojaLon = -53.9308;
+
+    // Ícone personalizado da loja
+    const lojaIcon = L.divIcon({
+      className: '',
+      html: `<div style="
+        background:#B8965A;color:#fff;
+        font-size:0.65rem;letter-spacing:0.08em;
+        padding:6px 10px;border-radius:2px;
+        white-space:nowrap;font-family:'DM Sans',sans-serif;
+        box-shadow:0 2px 8px rgba(0,0,0,0.25);
+        position:relative;
+      ">🏪 Puro Estilo — a loja fica aqui!<div style="
+        position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);
+        width:0;height:0;
+        border-left:6px solid transparent;
+        border-right:6px solid transparent;
+        border-top:6px solid #B8965A;
+      "></div></div>`,
+      iconAnchor: [90, 42],
+      popupAnchor: [0, -44]
+    });
+
+    function initMap(centerLat, centerLon, zoom) {
+      const map = L.map('map', { zoomControl: true, scrollWheelZoom: false })
+                   .setView([centerLat, centerLon], zoom);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      }).addTo(map);
+
+      // Marcador da loja
+      L.marker([lojaLat, lojaLon], { icon: lojaIcon })
+        .addTo(map)
+        .bindPopup('<b>Puro Estilo</b><br>Av. Júlio de Castilhos, 1160<br>Centro · Três Passos – RS')
+        .openPopup();
+
+      return map;
+    }
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        function(position) {
+          const userLat = position.coords.latitude;
+          const userLon = position.coords.longitude;
+
+          const map = initMap(
+            (userLat + lojaLat) / 2,
+            (userLon + lojaLon) / 2,
+            13
+          );
+
+          // Marcador do usuário
+          const userIcon = L.divIcon({
+            className: '',
+            html: `<div style="
+              background:#1C1C1A;color:#fff;
+              font-size:0.65rem;letter-spacing:0.08em;
+              padding:6px 10px;border-radius:2px;
+              white-space:nowrap;font-family:'DM Sans',sans-serif;
+              box-shadow:0 2px 8px rgba(0,0,0,0.25);
+              position:relative;
+            ">📍 Você está aqui<div style="
+              position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);
+              width:0;height:0;
+              border-left:6px solid transparent;
+              border-right:6px solid transparent;
+              border-top:6px solid #1C1C1A;
+            "></div></div>`,
+            iconAnchor: [55, 42],
+            popupAnchor: [0, -44]
+          });
+
+          L.marker([userLat, userLon], { icon: userIcon })
+            .addTo(map)
+            .bindPopup('Você está aqui 📍');
+
+          // Linha entre usuário e loja
+          L.polyline([[userLat, userLon], [lojaLat, lojaLon]], {
+            color: '#B8965A', weight: 2, dashArray: '6 6', opacity: 0.7
+          }).addTo(map);
+        },
+        function() {
+          // Sem permissão: centraliza na loja
+          initMap(lojaLat, lojaLon, 16);
+        }
+      );
+    } else {
+      initMap(lojaLat, lojaLon, 16);
+    }
+  </script>
+</body>
+</html>
